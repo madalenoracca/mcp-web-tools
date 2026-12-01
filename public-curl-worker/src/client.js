@@ -9,6 +9,16 @@ const CHECK_BODY_BYTES = 1024;
 // Some APIs, GitHub's among them, reject requests without a User-Agent.
 const DEFAULT_USER_AGENT = "mcp-web-tools/2.0 (+https://github.com/ZhenHuangLab/mcp-web-tools)";
 
+// Restrict this deployment to the TJDFT jurisprudence endpoint, including redirects.
+const TJDFT_API_URL = "https://jurisdf.tjdft.jus.br/api/v1/pesquisa";
+
+function assertAllowedTarget(url) {
+  if (url.href !== TJDFT_API_URL) {
+    throw new ToolError("This Worker only permits requests to the TJDFT jurisprudence API.", 403);
+  }
+}
+
+
 // Connection-level headers are managed by the runtime.
 const FORBIDDEN_REQUEST_HEADERS = new Set([
   "connection", "content-length", "expect", "host", "keep-alive", "proxy-authorization",
@@ -24,6 +34,7 @@ const BODY_HEADERS = ["content-type", "content-encoding", "content-language", "c
  */
 export async function sendRequest(args) {
   const requestUrl = parsePublicHttpUrl(args.url);
+  assertAllowedTarget(requestUrl);
   const headers = requestHeaders(args.headers);
   if (args.body !== undefined) {
     if (args.method === "GET" || args.method === "HEAD") {
@@ -71,6 +82,7 @@ export async function sendRequest(args) {
       }
 
       const nextUrl = redirectTarget(location, url);
+      assertAllowedTarget(nextUrl);
       if (nextUrl.origin !== url.origin) {
         for (const name of CREDENTIAL_HEADERS) headers.delete(name);
       }
