@@ -9,13 +9,26 @@ const CHECK_BODY_BYTES = 1024;
 // Some APIs, GitHub's among them, reject requests without a User-Agent.
 const DEFAULT_USER_AGENT = "mcp-web-tools/2.0 (+https://github.com/ZhenHuangLab/mcp-web-tools)";
 
-// Restrict this deployment to the TJDFT jurisprudence endpoint, including redirects.
-const TJDFT_API_URL = "https://jurisdf.tjdft.jus.br/api/v1/pesquisa";
+// Allow only official TJDFT research and validated inteiro-teor document URLs.
+const TJDFT_ORIGIN = "https://jurisdf.tjdft.jus.br";
+const TJDFT_API_URL = `${TJDFT_ORIGIN}/api/v1/pesquisa`;
+const INTEIRO_TEOR_PATH = /^\\/acordaos\\/([1-9][0-9]{0,14})\\/inteiro-teor\\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
 
-function assertAllowedTarget(url) {
-  if (url.href !== TJDFT_API_URL) {
-    throw new ToolError("This Worker only permits requests to the TJDFT jurisprudence API.", 403);
+function allowedKind(url) {
+  if (url.origin !== TJDFT_ORIGIN || url.search !== "" || url.hash !== "") {
+    throw new ToolError("Only canonical TJDFT jurisprudence URLs are permitted.", 403);
   }
+  if (url.href === TJDFT_API_URL) return "search";
+  if (INTEIRO_TEOR_PATH.test(url.pathname)) return "inteiro-teor";
+  throw new ToolError("This Worker only permits TJDFT searches and validated inteiro-teor URLs.", 403);
+}
+
+function assertAllowedTarget(url, method) {
+  const kind = allowedKind(url);
+  if ((kind === "search" && method !== "POST") || (kind === "inteiro-teor" && method !== "GET")) {
+    throw new ToolError("HTTP method not permitted for this TJDFT route.", 405);
+  }
+  return kind;
 }
 
 
@@ -34,30 +47,32 @@ const BODY_HEADERS = ["content-type", "content-encoding", "content-language", "c
  */
 export async function sendRequest(args) {
   const requestUrl = parsePublicHttpUrl(args.url);
-  assertAllowedTarget(requestUrl);
-  // This instance serves jurisprudence searches only, never arbitrary HTTP actions.
-  if (args.method !== "POST") {
-    throw new ToolError("Only POST jurisprudence searches are permitted.", 405);
-  }
-  if (typeof args.body !== "string" || args.body.length === 0) {
-    throw new ToolError("A JSON search body is required.", 400);
-  }
-  let search;
-  try {
-    search = JSON.parse(args.body);
-  } catch {
-    throw new ToolError("The jurisprudence search body must be valid JSON.", 400);
-  }
-  if (search === null || typeof search !== "object" || Array.isArray(search)) {
-    throw new ToolError("The jurisprudence search body must be a JSON object.", 400);
-  }
-  if (typeof search.query !== "string" || search.query.trim().length === 0) {
-    throw new ToolError("A nonempty jurisprudence search query is required.", 400);
+  const kind = assertAllowedTarget(requestUrl, args.method);
+  if (kind === "search") {
+    if (typeof args.body !== "string" || args.body.length === 0) {
+      throw new ToolError("A JSON search body is required.", 400);
+    }
+    let search;
+    try {
+      search = JSON.parse(args.body);
+    } catch {
+      throw new ToolError("The jurisprudence search body must be valid JSON.", 400);
+    }
+    if (search === null || typeof search !== "object" || Array.isArray(search)) {
+      throw new ToolError("The jurisprudence search body must be a JSON object.", 400);
+    }
+    if (typeof search.query !== "string" || search.query.trim().length === 0) {
+      throw new ToolError("A nonempty jurisprudence search query is required.", 400);
+    }
+  } else if (args.body !== undefined) {
+    throw new ToolError("Inteiro-teor GET requests cannot have a body.", 400);
   }
   if (Object.keys(args.headers ?? {}).some((name) => ["authorization", "cookie"].includes(name.toLowerCase()))) {
     throw new ToolError("Authentication headers are not accepted for this public research API.", 400);
   }
-  const headers = requestHeaders({ ...args.headers, "Content-Type": "application/json" });
+  const headers = requestHeaders(kind === "search"
+    ? { ...args.headers, "Content-Type": "application/json" }
+    : args.headers);
   if (args.body !== undefined) {
     if (args.method === "GET" || args.method === "HEAD") {
       throw new ToolError(`${args.method} requests cannot have a body.`);
@@ -104,7 +119,12 @@ export async function sendRequest(args) {
       }
 
       const nextUrl = redirectTarget(location, url);
-      assertAllowedTarget(nextUrl);
+      // Redirects must stay within the identical approved document or API route.
+      // Do not follow to a different origin, route or document, even if it looks official.
+      if (nextUrl.href !== requestUrl.href) {
+        throw new ToolError("Redirect outside the original approved TJDFT URL was blocked.", 403);
+      }
+      assertAllowedTarget(nextUrl, method);
       if (nextUrl.origin !== url.origin) {
         for (const name of CREDENTIAL_HEADERS) headers.delete(name);
       }
