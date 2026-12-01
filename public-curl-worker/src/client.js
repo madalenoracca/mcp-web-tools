@@ -12,7 +12,7 @@ const DEFAULT_USER_AGENT = "mcp-web-tools/2.0 (+https://github.com/ZhenHuangLab/
 // Allow only official TJDFT research and validated inteiro-teor document URLs.
 const TJDFT_ORIGIN = "https://jurisdf.tjdft.jus.br";
 const TJDFT_API_URL = `${TJDFT_ORIGIN}/api/v1/pesquisa`;
-const INTEIRO_TEOR_PATH = /^\\/acordaos\\/([1-9][0-9]{0,14})\\/inteiro-teor\\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
+const INTEIRO_TEOR_PATH = /^\/acordaos\/([1-9][0-9]{0,14})\/inteiro-teor\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
 
 function allowedKind(url) {
   if (url.origin !== TJDFT_ORIGIN || url.search !== "" || url.hash !== "") {
