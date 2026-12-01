@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sendRequest } from "../src/client.js";
+import { sendRequest, checkUrl } from "../src/client.js";
 
 const api = "https://jurisdf.tjdft.jus.br/api/v1/pesquisa";
 const doc = "https://jurisdf.tjdft.jus.br/acordaos/2204355/inteiro-teor/a88ad7e1-f875-4acd-abf2-21e0a4ee1dba";
@@ -70,5 +70,20 @@ test("does not follow an external redirect", async () => {
     status: 302, headers: { Location: "https://example.com/" }
   }), async () => {
     await assert.rejects(sendRequest({ ...defaults, url: doc, method: "GET" }));
+  });
+});
+
+test("check_url uses permitted GET rather than prohibited HEAD", async () => {
+  await mockFetch(async (url, request) => {
+    assert.equal(url, doc);
+    assert.equal(request.method, "GET");
+    return new Response("<html>JurisDF</html>", {
+      status: 200, headers: { "content-type": "text/html" }
+    });
+  }, async () => {
+    const result = await checkUrl({ ...defaults, url: doc, fallbackToGet: true });
+    assert.equal(result.status, 200);
+    assert.equal(result.methodUsed, "GET");
+    assert.equal(result.reachable, true);
   });
 });
