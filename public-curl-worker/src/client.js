@@ -168,7 +168,7 @@ export async function fetchJson(args) {
 }
 
 /**
- * Checks whether a URL responds, with HEAD and, when the server rejects HEAD, a small GET.
+ * Checks approved TJDFT document URLs with a bounded GET (HEAD is disallowed).
  * Network failures and timeouts are a result (`reachable: false`), not an error.
  */
 export async function checkUrl(args) {
@@ -184,14 +184,12 @@ export async function checkUrl(args) {
     maxResponseBytes: CHECK_BODY_BYTES
   });
 
-  let methodUsed = "HEAD";
+  // HEAD is intentionally disallowed by the TJDFT route allowlist.
+  // Check approved inteiro-teor links using a bounded GET instead.
+  let methodUsed = "GET";
   let result;
   try {
     result = await attempt(methodUsed);
-    if (args.fallbackToGet && (result.response.status === 405 || result.response.status === 501)) {
-      methodUsed = "GET";
-      result = await attempt(methodUsed);
-    }
   } catch (error) {
     if (!(error instanceof ToolError) || error.status < 500) throw error;
     return { url, reachable: false, status: null, error: error.message, methodUsed, elapsedMs: elapsedMs() };
