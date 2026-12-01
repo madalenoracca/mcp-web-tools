@@ -93,9 +93,9 @@ const CHECK_URL_TOOL = {
   name: "check_url",
   title: "Check URL status",
   description: [
-    "Check whether a public URL responds and where it redirects, without downloading the body.",
+    "Check whether an approved TJDFT inteiro-teor URL responds, using a bounded GET.",
     "",
-    "Use it to verify links, test whether a website or API is up, resolve short links and redirect chains, or see the content type and size before fetching. It sends HEAD, and retries with GET when the server answers 405 or 501.",
+    "Use it to verify links, test whether a website or API is up, resolve short links and redirect chains, or see the content type and size before fetching. This restricted deployment sends GET because HEAD is disallowed. It reads at most 1 KiB from the response.",
     "",
     "The result shows whether the URL is reachable, the status, the final URL, the number of redirects, the method used, the elapsed time, and the Content-Type and Content-Length. Network errors and timeouts are reported as unreachable, with the reason, instead of failing the call."
   ].join("\n"),
