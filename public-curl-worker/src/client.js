@@ -35,7 +35,29 @@ const BODY_HEADERS = ["content-type", "content-encoding", "content-language", "c
 export async function sendRequest(args) {
   const requestUrl = parsePublicHttpUrl(args.url);
   assertAllowedTarget(requestUrl);
-  const headers = requestHeaders(args.headers);
+  // This instance serves jurisprudence searches only, never arbitrary HTTP actions.
+  if (args.method !== "POST") {
+    throw new ToolError("Only POST jurisprudence searches are permitted.", 405);
+  }
+  if (typeof args.body !== "string" || args.body.length === 0) {
+    throw new ToolError("A JSON search body is required.", 400);
+  }
+  let search;
+  try {
+    search = JSON.parse(args.body);
+  } catch {
+    throw new ToolError("The jurisprudence search body must be valid JSON.", 400);
+  }
+  if (search === null || typeof search !== "object" || Array.isArray(search)) {
+    throw new ToolError("The jurisprudence search body must be a JSON object.", 400);
+  }
+  if (typeof search.query !== "string" || search.query.trim().length === 0) {
+    throw new ToolError("A nonempty jurisprudence search query is required.", 400);
+  }
+  if (Object.keys(args.headers ?? {}).some((name) => ["authorization", "cookie"].includes(name.toLowerCase()))) {
+    throw new ToolError("Authentication headers are not accepted for this public research API.", 400);
+  }
+  const headers = requestHeaders({ ...args.headers, "Content-Type": "application/json" });
   if (args.body !== undefined) {
     if (args.method === "GET" || args.method === "HEAD") {
       throw new ToolError(`${args.method} requests cannot have a body.`);
