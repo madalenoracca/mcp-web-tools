@@ -125,3 +125,22 @@ test("low yield expansion uses eligible records rather than post-cutoff hits",as
   assert.equal(result.coverage.publicationExcluded,6);assert.equal(result.coverage.calls,2);
   assert.deepEqual(result.records.map(r=>r.identificador),[2110870]);
 });
+
+test("opt-in focused excerpts preserve exact offsets and the prefix default",async()=>{
+  const query={query:'"nervosismo" "fundada suspeita"',field:"ementa"};
+  const ementa="I. CASO EM EXAME\n"+"Narrativa extensa. ".repeat(120)+"\nIII. RAZÕES DE DECIDIR\nO nervosismo não foi determinante para a fundada suspeita.";
+  const transport=async b=>({status:200,data:{hits:{value:1},paginacao:{pagina:b.pagina,tamanho:b.tamanho},registros:[{...row(1),ementa}]}});
+  const args={queries:[query],variantMode:"off",excerptChars:200};
+  const prefix=await researchSearch(validateArguments(SEARCH_SCHEMA,args),transport);
+  const focused=await researchSearch(validateArguments(SEARCH_SCHEMA,{...args,excerptMode:"focused"}),transport);
+  assert.equal(prefix.records[0].ementa,ementa.slice(0,200));
+  assert.equal(prefix.records[0].ementaTrechos,undefined);
+  assert.equal(focused.coverage.calls,prefix.coverage.calls);
+  assert.equal(focused.records[0].ementa,undefined);
+  assert.equal(focused.records[0].ementaTruncada,true);
+  const passages=focused.records[0].ementaTrechos;
+  assert.ok(passages.some(p=>p.text.includes("nervosismo não foi determinante")));
+  assert.ok(passages.reduce((n,p)=>n+p.text.length,0)<=200);
+  for(const p of passages)assert.equal(p.text,ementa.slice(p.start,p.end));
+  assert.equal(focused.coverage.legalReview,"not_performed");
+});
