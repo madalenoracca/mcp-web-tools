@@ -1,7 +1,7 @@
 # Pesquisa sistemática TJDFT — estado e retomada
 
 Atualizado em 15/12/2026. Branch: dev/tjdft-pesquisa-sistematica.
-Estado: diagnóstico realizado; branch criada; implementação do coletor ainda não iniciada.
+Estado: coletor experimental implementado e testado; dois pilotos reais executados pelo MCP existente; integração ao MCP novo pendente.
 Preservar main e a implantação atual. Não realizar deploy ou merge nesta etapa.
 
 ## Objetivo e requisitos
@@ -34,7 +34,7 @@ Descrição genérica e anotações destrutivas de ferramentas não correspondem
 Dois votos recuperados, um devido à correspondência errada inicial; somente identificação e trechos pertinentes examinados. Não houve análise jurídica integral dos19 casos.
 Não foi determinada a causa histórica exata da omissão; faltam requisições/logs originais.
 
-## Próxima tarefa executável
+## Plano original da primeira implementação
 1. Inspecionar instruções do repositório e testes existentes antes de editar código.
 2. Criar coletor determinístico separado, com transporte injetável para testes, sem alterar fetch_json.
 3. Implementar paginação limitada, deduplicação, filtros/flags explícitos, orçamento, auditoria, erro/truncamento e retomada.
@@ -61,3 +61,14 @@ Não prometer economia financeira/token sem medição.
 Diagnóstico e auditoria foram entregues como Diagnostico_TJDFT_Pesquisa_Sistematica_2026-12-15.md e Auditoria_Testes_TJDFT_2026-12-15.json nos arquivos salvos do projeto.
 Prompt preservado: Prompt_Pesquisador_Jurisprudencial_TJDFT_v3_MCP_Inteiro_Teor.md.
 Não copiar respostas com dados pessoais indiscriminadamente para fixtures ou documentação pública.
+
+## Marco de implementação e piloto
+- Código: public-curl-worker/src/research.js. Testes: public-curl-worker/tests/research.test.js. 18 testes locais passaram (12 novos, 6 existentes). O módulo é isolado; não altera ferramentas antigas nem foi implantado. Código transportável com estado serializável, orçamento cumulativo, auditoria por página, divisão por data e deduplicação. Erros de acesso/429/transporte sem status interrompem todas as chamadas. Falhas explícitas de página ficam pendentes; retomada automática de tarefa bloqueada não implementada.
+- Testes executados no Node, sem build completo Wrangler. Clone direto falhou por certificado; fontes obtidas pelo conector GitHub. Não desabilitar TLS.
+- Piloto de tráfico: 3 consultas predefinidas por tese, sem número/quantidade exata/expressão específica "fração redutora máxima de 2/3"; recorte de julgamento em 2026, 3ª Turma. 8 chamadas, 57 registros, 38 distintos, 47,4s de chamadas. Duas consultas concluídas; busca em voto com 99 hits subdividida, quatro recortes ainda pendentes no limite. Alvo 2130839 apareceu na primeira consulta, em 5º de 6 resultados. Não é avaliação cega, pois alvo já conhecido. O caso 2202034 de Sandoval (165,39 g e 1/2) serve de contraste, com ressalva das circunstâncias. 2115549 (42,21 g) não responde à fração porque benefício afastado. Consulta de inteiro teor 2144733 confirmou 2,65 g crack e 23,50 g skunk, 2/3; menor semelhança fática. Retorno de 61.084 caracteres, análise apenas de trechos.
+- Piloto de resistência: query '"resistência passiva" "violência"', 3ª Turma, 2026; 2 páginas, 10 únicos, 11,1s. Recuperou 2204355 (Sandoval, absolvição por ausência de violência/ameaça) e 2210119 (Cruz Macedo, resistência ativa por chutes, condenação mantida). Consulta concluída, sem exaustividade geral. Ambos alvos conhecidos/conferidos após recuperação; não constitui benchmark independente.
+- Total 11 chamadas incluindo 1 inteiro teor, 48 únicos nas duas buscas, sem Firecrawl. Detalhes e avaliação de 8 ementas em piloto-2026-12-15.json. Outros registros não receberam análise jurídica conclusiva.
+- Preferência: fazer avaliação técnica e jurídica autonomamente, envolver Rodrigo apenas quando decisão material exigir. Evitar uso dispendioso e avisar antes de expansão relevante.
+- quantityOccurrences extrai ocorrências de massa com contexto e conversão conservadora; não classifica automaticamente substância, réu ou fato provado, nem exclui candidato. Ambiguidade numérica permanece pendente.
+- Limites ainda pendentes: ordenação estável, sintaxe completa, busca em todos os órgãos e anos, benchmark independente, persistência distribuída, limites reais Cloudflare. A rotina de piloto utilizou o motor de paginação e ingestão em ambiente de teste chamando o MCP atual; integração e prazo global do servidor não foram testados ao vivo.
+- Próxima implementação: conectar o coletor ao transporte restrito do Worker, com testes de contrato e filtros, expor saída compacta e checkpoint seguro em ferramenta MCP experimental; validar antes de prever deploy. Manter main, prompt v3 e serviço publicado intactos. Não publicar nem mesclar sem decisão final do usuário.
