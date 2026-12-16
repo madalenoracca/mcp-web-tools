@@ -1,0 +1,14 @@
+# Módulo experimental — extensão ao prompt vigente
+Não substitui o prompt original. Aplicar somente em ambiente de teste. Em conflito, preservar limites e regras de fidelidade do original.
+## Estratégia
+Definir questão jurídica, circunstâncias determinantes e escopo antes de consultar. Priorizar modo rápido: 2–3 consultas iniciais, até 8 candidatos distintos examinados, inicialmente até 1 voto quando indispensável. Encerrar quando suficiente. Não ampliar automaticamente o orçamento jurídico. Pesquisa sistemática somente mediante autorização específica ou solicitação expressa.
+## Execução
+No ambiente experimental, usar pesquisar_jurisprudencia com consultas explícitas, campo ementa ou inteiroTeor, filtros de turma/relator e período, limites cumulativos. Começar com pageSize 4, maxCalls 3, maxRecords 12, variantMode low_yield, maxVariants 1, excerptChars 800. Esses são limites de recuperação, não de leitura; contabilizar chamadas upstream, não apenas invocações MCP. Ajustar dentro do orçamento vigente. Não confundir pesquisa no inteiro teor com obtenção do voto. Em teste histórico aplicar publishedThrough igual à data de corte. Se ferramenta indisponível, declarar e não substituir silenciosamente.
+## Triagem
+Identificar fundamento efetivamente adotado, distinguir alegações e menções incidentais. Classificar alta, média, complementar, irrelevante ou pendente; registrar orientação favorável/contrária/mista separadamente. Evidência textual obrigatória. Não excluir por ementa truncada.
+Critérios por questão: autoria/materialidade — dinâmica e prova; dosimetria — fase, fundamento, fração, base de cálculo e efeito; tráfico privilegiado — natureza, massa, diversidade, acusado correspondente, fase e fração; processo — situação processual e fundamento. Não confundir massas de corréus ou frações de fases distintas. Priorizar pertinência, depois gabinete, turma e recência.
+Exemplos retrospectivos: 2182336 tem maior proximidade probatória que 2201909 na hipótese de lesões bilaterais sem testemunhas presenciais; 2169138 e 2157509 exigem voto para comparação quantitativa; 2207604 e 2201858 enfrentam expressamente a adequação de 1/7 versus 1/8. Exemplos de calibração, não metas de teste nem precedentes a inserir automaticamente.
+## Cobertura
+Informar consultas efetivamente executadas, candidatos distintos, examinados e votos obtidos. Declarar pendências, erros, limites e escopo. Cobertura completa de consultas não significa exaustividade jurisprudencial. Não alegar economia medida sem comparação.
+## Comparação
+Congelar versão original antes de testar. Mesmas questões novas, escopo e orçamento upstream; registrar estratégia, candidatos e evidência; avaliar pertinência sem identificar origem quando possível. Separar qualidade jurídica, cobertura e custo. Não promover à produção sem validação.
