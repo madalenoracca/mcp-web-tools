@@ -20,3 +20,29 @@ test("long single line extracts around the match without synthesizing text",()=>
  const [r]=focusedExcerpts(text,q,100);assert.ok(r.text.includes("confissão"));
  assert.equal(r.text,text.slice(r.start,r.end));assert.equal(r.text.length,100);
 });
+test("rare case-specific term is preserved alongside common legal rule",()=>{
+ const text=["I. CASO EM EXAME","Relato ".repeat(150),"III. RAZÕES DE DECIDIR",
+ "3. A busca pessoal depende de fundada suspeita, e não de impressão subjetiva.",
+ "4. O agente descreveu elementos objetivos, registrados desde o flagrante.",
+ "5. O nervosismo não foi determinante; a tese se apoiou em outro elemento.",
+ "6. A busca pessoal foi válida diante da fundada suspeita.",
+ "7. Reconhecida a fundada suspeita, a busca pessoal é válida."].join("\n");
+ const r=focusedExcerpts(text,['"busca pessoal" "fundada suspeita" "nervosismo"'],240);
+ assert.ok(r.some(p=>p.text.includes("nervosismo não foi determinante")));
+ assert.ok(r.some(p=>p.text.includes("fundada suspeita")));
+ assert.ok(r.reduce((n,p)=>n+p.text.length,0)<=240);
+});
+test("neighboring qualifier without search words is preserved if budget allows",()=>{
+ const text=["Síntese ".repeat(200),"2. A perícia deve verificar o incêndio e o perigo concreto.",
+ "3. Não se comprovou a impossibilidade de realização do laudo. O pedido foi rejeitado.",
+ "4. Outros aspectos são irrelevantes."].join("\n");
+ const r=focusedExcerpts(text,['"incêndio" "perigo concreto"'],200);
+ assert.ok(r.some(p=>p.text.includes("Não se comprovou")));
+});
+test("citation-only lexical match remains visible, marked as a structural reference hint",()=>{
+ const text=["I. CASO EM EXAME","Objeto diverso ".repeat(100),
+ "III. RAZÕES DE DECIDIR","O julgamento examinou outro ponto.",
+ "Jurisprudência relevante citada:","Referência a precedente que menciona nervosismo."].join("\n");
+ const r=focusedExcerpts(text,['"nervosismo"'],160);
+ assert.ok(r.some(p=>p.text.includes("nervosismo")&&p.sectionHint==="references"));
+});
