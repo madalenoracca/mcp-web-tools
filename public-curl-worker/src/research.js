@@ -1,4 +1,5 @@
-// Experimental bounded collector. Transport is injected; no production routes changed.
+// Experimental bounded collector. Transport is injected.
+import { lexicalVariants } from "./variants.js";
 const FIELDS = ["uuid","identificador","processo","nomeRelator","descricaoOrgaoJulgador","dataJulgamento","dataPublicacao","ementa","decisao","possuiInteiroTeor"];
 const FILTERS = new Set(["uuid","identificador","processo","nomeRelator","descricaoOrgaoJulgador"]);
 const DAY = 86400000;
@@ -21,7 +22,9 @@ export function splitDates({from,to}) {
   const iso=n=>new Date(n).toISOString().slice(0,10);
   return [{from,to:iso(m)},{from:iso(m+DAY),to}];
 }
-export function createResearch(queries,{pageSize=10,splitAbove=80}={}) {
+export function createResearch(queries,{pageSize=10,splitAbove=80,variantMode="off",variantThreshold=5,maxVariants=2}={}) {
+  if(!["off","low_yield","systematic"].includes(variantMode)) throw Error("Invalid variantMode");
+  int(variantThreshold,0,100,"variantThreshold"); int(maxVariants,0,5,"maxVariants");
   int(pageSize,1,40,"pageSize"); int(splitAbove,pageSize,100000,"splitAbove");
   if(!Array.isArray(queries)||!queries.length||queries.length>30) throw Error("Invalid queries");
   const tasks=queries.map((q,i)=>{
@@ -30,10 +33,26 @@ export function createResearch(queries,{pageSize=10,splitAbove=80}={}) {
     const filters=q.filters??[];
     if(!Array.isArray(filters)||filters.some(f=>!FILTERS.has(f?.campo)||typeof f.valor!=="string"||!f.valor)) throw Error("Invalid filters");
     if(q.dates) splitDates(q.dates);
-    return {id:String(i),query:q.query,field:q.field,filters:structuredClone(filters),dates:q.dates?{...q.dates}:null,page:0,total:null,seen:[],status:"pending",warnings:[]};
+    return {id:String(i),query:q.query,field:q.field,filters:structuredClone(filters),dates:q.dates?{...q.dates}:null,page:0,size:pageSize,total:null,seen:[],status:"pending",warnings:[]};
   });
-  return {version:1,pageSize,splitAbove,tasks,records:[],audit:[],calls:0,retrieved:0,elapsedMs:0,cursor:0,stopReason:null,halted:false};
+  const state={version:1,pageSize,splitAbove,variantMode,variantThreshold,maxVariants,tasks,records:[],audit:[],calls:0,retrieved:0,elapsedMs:0,cursor:0,stopReason:null,halted:false};
+  if(variantMode==="systematic") for(const task of [...tasks]) appendVariants(state,task);
+  return state;
 }
+function appendVariants(s,t) {
+  if(t.variantOf||t.expanded||s.variantMode==="off") return;
+  t.expanded=true;
+  const signature=x=>JSON.stringify([x.query,x.field,x.filters,x.dates]);
+  const known=new Set(s.tasks.map(signature));
+  for(const q of lexicalVariants(t.query,s.maxVariants??0)) {
+    const v={...structuredClone(t),id:t.id+".v"+s.tasks.length,query:q,variantOf:t.id,expanded:true,page:0,size:t.size??s.pageSize,total:null,seen:[],status:"pending",warnings:[]};
+    if(!known.has(signature(v))) { s.tasks.push(v);known.add(signature(v)); }
+  }
+}
+function pageSize(s,t){return t.size??s.pageSize;}
+// A divisor preserves the exact offset even after earlier successful pages.
+function smallerSize(n){for(let d=Math.floor(n/2);d>=1;d--)if(n%d===0)return d;return 1;}
+function sizeFailure(result){return result.errorCode==="response_too_large" || /JSON response is larger than maxResponseBytes/i.test(String(result.error??""));}
 export function nextRequest(state) {
   if(state.halted) return null;
   for(let n=0;n<state.tasks.length;n++){
@@ -42,13 +61,13 @@ export function nextRequest(state) {
     const filters=structuredClone(t.filters);
     if(t.dates) filters.push({campo:"dataJulgamento",valor:t.dates.from===t.dates.to?t.dates.from:"entre "+t.dates.from+" e "+t.dates.to});
     state.cursor=(i+1)%state.tasks.length;
-    return {taskId:t.id,body:{query:t.query,pagina:t.page,tamanho:state.pageSize,espelho:t.field==="ementa",inteiroTeor:t.field==="inteiroTeor",retornaInteiroTeor:false,termosAcessorios:filters}};
+    return {taskId:t.id,body:{query:t.query,pagina:t.page,tamanho:pageSize(state,t),espelho:t.field==="ementa",inteiroTeor:t.field==="inteiroTeor",retornaInteiroTeor:false,termosAcessorios:filters}};
   }
   return null;
 }
 function pending(state,request) {
   const t=state.tasks.find(x=>x.id===request.taskId);
-  if(!t||t.status!=="pending"||request.body.pagina!==t.page) throw Error("Stale request");
+  if(!t||t.status!=="pending"||request.body.pagina!==t.page||request.body.tamanho!==pageSize(state,t)) throw Error("Stale request");
   return t;
 }
 export function acceptPage(state,request,result) {
@@ -56,6 +75,14 @@ export function acceptPage(state,request,result) {
   const a={taskId:t.id,body:structuredClone(request.body),at:new Date().toISOString(),durationMs,status,ids:[],error:null};
   state.calls++; state.elapsedMs+=durationMs; state.audit.push(a);
   const fail=reason=>{a.error=reason;t.status="blocked";t.warnings.push(reason);};
+  if(sizeFailure(result)&&![401,403,429].includes(status)){
+    const old=pageSize(state,t);
+    if(old<=1){fail("response_too_large_single_record");return;}
+    const size=smallerSize(old);
+    t.page=t.page*old/size;t.size=size;
+    a.error="response_too_large";a.recovery={size,page:t.page};
+    return;
+  }
   if(status!==200||error){
     fail(error||"http_"+status);
     if(status===429||status===401||status===403||status===null){
@@ -65,8 +92,9 @@ export function acceptPage(state,request,result) {
   }
   if(!data||!Array.isArray(data.registros)||!Number.isInteger(data.hits?.value)||data.hits.value<0||
     data.paginacao?.pagina!==request.body.pagina||data.paginacao?.tamanho!==request.body.tamanho||
-    data.registros.length>state.pageSize){fail("invalid_response");return;}
+    data.registros.length>request.body.tamanho){fail("invalid_response");return;}
   const rows=data.registros;a.total=data.hits.value;
+  if(data.hits.relation&&data.hits.relation!=="eq")t.warnings.push("total_not_exact");
   a.ids=rows.map(r=>r?.uuid??null);state.retrieved+=rows.length;
   if(rows.some(r=>!r||typeof r.uuid!=="string"||!r.uuid||!r.identificador||
     t.filters.some(f=>String(r[f.campo])!==f.valor)||
@@ -82,26 +110,29 @@ export function acceptPage(state,request,result) {
   for(const row of rows){
     let record=state.records.find(r=>r.uuid===row.uuid);
     if(!record){record={...Object.fromEntries(FIELDS.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])),sources:[],review:"pending"};state.records.push(record);}
-    record.sources.push({taskId:t.id,page:t.page});
+    record.sources.push({taskId:t.id,page:t.page,...(pageSize(state,t)!==state.pageSize?{pageSize:pageSize(state,t)}:{})});
     if(!t.seen.includes(row.uuid))t.seen.push(row.uuid);
   }
   if(repeated){fail("repeated_records");return;}
   // A short intermediate page may conceal a skipped offset: never certify it complete.
-  if(rows.length<state.pageSize&&t.seen.length<t.total)t.warnings.push("short_intermediate_page");
+  if(rows.length<request.body.tamanho&&t.seen.length<t.total)t.warnings.push("short_intermediate_page");
   const children=t.page===0&&t.total>state.splitAbove&&t.dates?splitDates(t.dates):null;
   if(children){
     t.status="split";
-    state.tasks.push(...children.map((dates,i)=>({...structuredClone(t),id:t.id+"."+i,dates,page:0,total:null,seen:[],status:"pending",warnings:[]})));
+    state.tasks.push(...children.map((dates,i)=>({...structuredClone(t),id:t.id+"."+i,dates,expanded:true,page:0,total:null,seen:[],status:"pending",warnings:[]})));
     return;
   }
-  if(t.seen.length===t.total)t.status=t.warnings.length?"uncertain":"complete";
+  if(t.seen.length===t.total){
+    t.status=t.warnings.length?"uncertain":"complete";
+    if(t.status==="complete"&&state.variantMode==="low_yield"&&t.total<(state.variantThreshold??5))appendVariants(state,t);
+  }
   else if(!rows.length||t.seen.length>t.total)fail("inconsistent_total_or_empty_page");
   else t.page++;
 }
 export function coverage(s) {
   const leaves=s.tasks.filter(t=>t.status!=="split");
   return {status:leaves.every(t=>t.status==="complete")?"queries_completed":"partial",
-    scope:"Only supplied queries; ordering stability not established. Not exhaustive jurisprudence.",
+    scope:"Only executed original queries and configured variants; ordering stability not established. Not exhaustive jurisprudence.",
     calls:s.calls,retrieved:s.retrieved,unique:s.records.length,elapsedMs:s.elapsedMs,
     completedQueries:leaves.filter(t=>t.status==="complete").length,
     pendingQueries:leaves.filter(t=>t.status!=="complete").map(({id,status,page,warnings})=>({id,status,page,warnings})),
@@ -115,14 +146,14 @@ export async function collect(s,transport,{maxCalls=20,maxRecords=200,maxMs=1200
   while(!s.halted&&s.tasks.some(t=>t.status==="pending")){
     const left=maxMs-before-(Date.now()-start);
     if(s.calls>=maxCalls){s.stopReason="call_budget";break;}
-    if(s.records.length+s.pageSize>maxRecords){s.stopReason="record_budget";break;}
     if(left<=0){s.stopReason="time_budget";break;}
-    const req=nextRequest(s),began=Date.now();
+    const oldCursor=s.cursor,req=nextRequest(s),began=Date.now();
+    if(s.records.length+req.body.tamanho>maxRecords){s.cursor=oldCursor;s.stopReason="record_budget";break;}
     const timeoutMs=Math.min(left,30000),controller=new AbortController();
     let timer,result;
     try {
       result=await Promise.race([transport(req.body,{timeoutMs,signal:controller.signal}),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error("timeout"));},timeoutMs);})]);
-    } catch(e){result={status:null,error:String(e?.message||e)};}
+    } catch(e){result={status:e?.status??null,error:String(e?.message||e),errorCode:e?.code};}
     finally {clearTimeout(timer);}
     acceptPage(s,req,{...result,durationMs:Date.now()-began});
   }
@@ -168,3 +199,4 @@ export function quantityOccurrences(text, {unitFamily="mass",contextChars=90}={}
   }
   return out;
 }
+
