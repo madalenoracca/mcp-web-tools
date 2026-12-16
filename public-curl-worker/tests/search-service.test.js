@@ -82,3 +82,46 @@ test("MCP end-to-end through Worker and real HTTP adapter using mocked official 
     assert.equal(result.records.length,2);
   }finally{globalThis.fetch=original;}
 });
+
+test("historical publication cutoff excludes future records, preserves pagination and retains the known target",async()=>{
+  const records=[
+    {...row(2187052),dataPublicacao:"2026-10-20T19:30:35.000Z",dataJulgamento:"2026-10-15T03:00:00.000Z"},
+    {...row(1852526),dataPublicacao:"2024-05-02",dataJulgamento:"2024-04-10"},
+    {...row(1841510),dataPublicacao:"2024-04-17T02:21:30.000Z",dataJulgamento:"2024-04-04"},
+    {...row(9),dataPublicacao:"2026-10-19T23:59:59.000Z",dataJulgamento:"2026-10-19"}
+  ];
+  const args=validateArguments(SEARCH_SCHEMA,{queries:[{...q,dates:{from:"2024-01-01",to:"2026-10-19"},publishedThrough:"2026-10-19"}],pageSize:2,variantMode:"off"});
+  const result=await researchSearch(args,async b=>({status:200,data:{hits:{value:records.length},paginacao:{pagina:b.pagina,tamanho:b.tamanho},registros:records.slice(b.pagina*b.tamanho,(b.pagina+1)*b.tamanho)}}));
+  assert.deepEqual(result.records.map(x=>x.identificador),[1852526,1841510,9]);
+  assert.equal(result.coverage.retrieved,4);assert.equal(result.coverage.unique,3);
+  assert.equal(result.coverage.status,"queries_completed");assert.equal(result.coverage.publicationExcluded,1);
+  assert.equal(result.audit[0].publicationExcluded[0].identificador,2187052);
+  assert.equal(result.audit[1].body.pagina,1);assert.equal(result.queries[0].publishedThrough,"2026-10-19");
+});
+
+test("unknown publication is excluded and cannot certify coverage; ordinary queries preserve compatibility",async()=>{
+  const query={...q,publishedThrough:"2026-10-19"};
+  const result=await researchSearch(validateArguments(SEARCH_SCHEMA,{queries:[query],variantMode:"off"}),async b=>page(b,[1],1));
+  assert.equal(result.coverage.status,"partial");assert.equal(result.coverage.publicationUnknown,1);assert.equal(result.records.length,0);
+  assert.equal(result.audit[0].publicationExcluded[0].reason,"publication_date_unknown");
+  assert.throws(()=>createResearch([{...q,publishedThrough:"2026-02-30"}]));
+  const ordinary=await researchSearch(validateArguments(SEARCH_SCHEMA,{queries:[q],variantMode:"off"}),async b=>page(b,[1],1));
+  assert.equal(ordinary.records.length,1);assert.equal(ordinary.coverage.status,"queries_completed");
+});
+
+test("publication cutoffs are inherited by variants and do not collapse distinct query scopes",()=>{
+  const s=createResearch([{...q,publishedThrough:"2026-10-19"},{...q,publishedThrough:"2026-10-20"}],{variantMode:"systematic"});
+  assert.equal(s.tasks.length,4);
+  assert.deepEqual(s.tasks.filter(x=>x.variantOf).map(x=>x.publishedThrough),["2026-10-19","2026-10-20"]);
+});
+
+test("low yield expansion uses eligible records rather than post-cutoff hits",async()=>{
+  const args=validateArguments(SEARCH_SCHEMA,{queries:[{...q,publishedThrough:"2026-10-19"}],pageSize:6});
+  const result=await researchSearch(args,async b=>{
+    const res=page(b,b.query===q.query?[1,2,3,4,5,6]:[2110870],b.query===q.query?6:1);
+    res.data.registros.forEach(r=>r.dataPublicacao=r.identificador===2110870?"2026-04-16":"2026-10-20");
+    return res;
+  });
+  assert.equal(result.coverage.publicationExcluded,6);assert.equal(result.coverage.calls,2);
+  assert.deepEqual(result.records.map(r=>r.identificador),[2110870]);
+});

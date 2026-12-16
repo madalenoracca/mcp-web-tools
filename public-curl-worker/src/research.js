@@ -14,6 +14,12 @@ function dt(s) {
   if (!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==s) throw Error("Invalid date");
   return n;
 }
+// Compare the official API's publication calendar date, never the judgment date.
+function publicationDay(value) {
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value))return null;
+  const day=value.slice(0,10);
+  try { dt(day);return day; } catch { return null; }
+}
 export function splitDates({from,to}) {
   const a=dt(from), b=dt(to);
   if(a>b) throw Error("Reversed interval");
@@ -33,7 +39,8 @@ export function createResearch(queries,{pageSize=10,splitAbove=80,variantMode="o
     const filters=q.filters??[];
     if(!Array.isArray(filters)||filters.some(f=>!FILTERS.has(f?.campo)||typeof f.valor!=="string"||!f.valor)) throw Error("Invalid filters");
     if(q.dates) splitDates(q.dates);
-    return {id:String(i),query:q.query,field:q.field,filters:structuredClone(filters),dates:q.dates?{...q.dates}:null,page:0,size:pageSize,total:null,seen:[],status:"pending",warnings:[]};
+    if(q.publishedThrough!==undefined)dt(q.publishedThrough);
+    return {id:String(i),query:q.query,field:q.field,filters:structuredClone(filters),dates:q.dates?{...q.dates}:null,publishedThrough:q.publishedThrough??null,page:0,size:pageSize,total:null,seen:[],status:"pending",warnings:[]};
   });
   const state={version:1,pageSize,splitAbove,variantMode,variantThreshold,maxVariants,tasks,records:[],audit:[],calls:0,retrieved:0,elapsedMs:0,cursor:0,stopReason:null,halted:false};
   if(variantMode==="systematic") for(const task of [...tasks]) appendVariants(state,task);
@@ -42,7 +49,7 @@ export function createResearch(queries,{pageSize=10,splitAbove=80,variantMode="o
 function appendVariants(s,t) {
   if(t.variantOf||t.expanded||s.variantMode==="off") return;
   t.expanded=true;
-  const signature=x=>JSON.stringify([x.query,x.field,x.filters,x.dates]);
+  const signature=x=>JSON.stringify([x.query,x.field,x.filters,x.dates,x.publishedThrough??null]);
   const known=new Set(s.tasks.map(signature));
   for(const q of lexicalVariants(t.query,s.maxVariants??0)) {
     const v={...structuredClone(t),id:t.id+".v"+s.tasks.length,query:q,variantOf:t.id,expanded:true,page:0,size:t.size??s.pageSize,total:null,seen:[],status:"pending",warnings:[]};
@@ -108,10 +115,20 @@ export function acceptPage(state,request,result) {
   t.total=a.total;
   const repeated=rows.some(r=>t.seen.includes(r.uuid))||new Set(a.ids).size!==rows.length;
   for(const row of rows){
+    // Track every upstream UUID (even excluded ones) to preserve offsets and coverage.
+    if(!t.seen.includes(row.uuid))t.seen.push(row.uuid);
+    if(t.publishedThrough){
+      const published=publicationDay(row.dataPublicacao);
+      const reason=!published?"publication_date_unknown":published>t.publishedThrough?"published_after_cutoff":null;
+      if(reason){
+        (a.publicationExcluded??=[]).push({uuid:row.uuid,identificador:row.identificador,publicationDay:published,reason});
+        if(!published&&!t.warnings.includes(reason))t.warnings.push(reason);
+        continue;
+      }
+    }
     let record=state.records.find(r=>r.uuid===row.uuid);
     if(!record){record={...Object.fromEntries(FIELDS.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])),sources:[],review:"pending"};state.records.push(record);}
     record.sources.push({taskId:t.id,page:t.page,...(pageSize(state,t)!==state.pageSize?{pageSize:pageSize(state,t)}:{})});
-    if(!t.seen.includes(row.uuid))t.seen.push(row.uuid);
   }
   if(repeated){fail("repeated_records");return;}
   // A short intermediate page may conceal a skipped offset: never certify it complete.
@@ -124,7 +141,8 @@ export function acceptPage(state,request,result) {
   }
   if(t.seen.length===t.total){
     t.status=t.warnings.length?"uncertain":"complete";
-    if(t.status==="complete"&&state.variantMode==="low_yield"&&t.total<(state.variantThreshold??5))appendVariants(state,t);
+    const eligible=state.records.filter(r=>r.sources.some(source=>source.taskId===t.id)).length;
+    if(t.status==="complete"&&state.variantMode==="low_yield"&&eligible<(state.variantThreshold??5))appendVariants(state,t);
   }
   else if(!rows.length||t.seen.length>t.total)fail("inconsistent_total_or_empty_page");
   else t.page++;
@@ -135,6 +153,8 @@ export function coverage(s) {
     scope:"Only executed original queries and configured variants; ordering stability not established. Not exhaustive jurisprudence.",
     calls:s.calls,retrieved:s.retrieved,unique:s.records.length,elapsedMs:s.elapsedMs,
     completedQueries:leaves.filter(t=>t.status==="complete").length,
+    publicationExcluded:s.audit.reduce((n,a)=>n+(a.publicationExcluded??[]).filter(x=>x.reason==="published_after_cutoff").length,0),
+    publicationUnknown:s.audit.reduce((n,a)=>n+(a.publicationExcluded??[]).filter(x=>x.reason==="publication_date_unknown").length,0),
     pendingQueries:leaves.filter(t=>t.status!=="complete").map(({id,status,page,warnings})=>({id,status,page,warnings})),
     stopReason:s.stopReason,legalReview:"not_performed",fullTextsDownloaded:0};
 }

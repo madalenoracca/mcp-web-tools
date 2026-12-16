@@ -6,6 +6,7 @@ export const SEARCH_SCHEMA={type:"object",additionalProperties:false,required:["
   queries:{type:"array",minItems:1,maxItems:6,items:{type:"object",additionalProperties:false,required:["query","field"],properties:{
     query:{type:"string"},field:{type:"string",enum:["ementa","inteiroTeor"]},
     filters:{type:"array",maxItems:5,items:{type:"object",required:["campo","valor"],additionalProperties:false,properties:{campo:{type:"string",enum:["nomeRelator","descricaoOrgaoJulgador"]},valor:{type:"string"}}}},
+    publishedThrough:{type:"string",description:"Optional inclusive publication-date cutoff (YYYY-MM-DD), checked against returned dataPublicacao. Unknown dates are excluded and coverage flagged partial; independent of judgment dates."},
     dates:{type:"object",required:["from","to"],additionalProperties:false,properties:{from:{type:"string"},to:{type:"string"}}}
   }}},
   pageSize:{type:"integer",minimum:1,maximum:20,default:4},
@@ -40,6 +41,6 @@ export async function researchSearch(args,transport=tjdftTransport){
   const records=state.records.map(({ementa,decisao,...r})=>({...r,
     ...(typeof ementa==="string"?{ementa:ementa.slice(0,n),ementaTruncada:ementa.length>n}:{}),
     ...(typeof decisao==="string"?{decisao:decisao.slice(0,400),decisaoTruncada:decisao.length>400}:{})}));
-  return {coverage,records,queries:state.tasks.map(({id,query,field,dates,filters,status,page,size,variantOf,warnings})=>({id,query,field,dates,filters,status,page,size,variantOf,warnings})),audit:state.audit,
+  return {coverage,records,queries:state.tasks.map(({id,query,field,dates,publishedThrough,filters,status,page,size,variantOf,warnings})=>({id,query,field,dates,publishedThrough,filters,status,page,size,variantOf,warnings})),audit:state.audit,
     note:"Experimental. Excerpts are not full votes. Candidate retrieval only; verify identity and legal relevance. Partial results are not proof of absence."};
 }
