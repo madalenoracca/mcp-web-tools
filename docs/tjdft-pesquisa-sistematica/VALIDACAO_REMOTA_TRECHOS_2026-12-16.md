@@ -1,0 +1,20 @@
+# Validação remota de recortes focados — 16/12/2026
+
+Worker experimental public-curl-worker-tjdft-dev. Root público recarregado confirmou excerptMode=(prefix, focused), padrão prefix. Editor Cloudflare inicialmente exibia versão antiga 6b778cd1 e rejeitou o argumento novo; após recarga, a versão 02328b6a (ativa) aceitou a ferramenta. Não foi feita implantação manual nem alteração no MCP atual. 
+
+## Questão de teste independente
+Reconhecimento fotográfico e provas independentes de autoria. Recorte: 3ª Turma Criminal, julgamentos 2024-01-01 a 2026-10-19, publicação até 2026-10-19. Modo ementa, pageSize 4, variantMode off, excerptMode focused, excerptChars 800. Estratégia adaptada durante a rodada conforme resultados, três chamadas upstream de recuperação cumulativas:
+1. Sem filtro de relator, "reconhecimento fotográfico" "provas independentes": 25 hits, quatro registros brutos, três excluídos por publicação posterior, 2184431 elegível (Nilsoni). Cobertura parcial na consulta.
+2. Sandoval, "reconhecimento fotográfico" "elementos independentes": zero hits nesta formulação.
+3. Sandoval, "reconhecimento fotográfico" "provas independentes": dois hits e ambos recuperados (2072037 e 1949286), consulta concluída. Somando os lotes, seis brutos, três elegíveis distintos, três excluídos; 0 votos obtidos. Primeiros dois lotes na invocação 43, terceira consulta na invocação 44. Não confundir consulta concluída com totalidade da jurisprudência.
+
+Triagem por recortes: 2184431 aponta outros elementos concretos, mas ementa integral não lida, candidato pendente; 2072037 pertinente à rejeição da preliminar quando há outras provas independentes, e 1949286 pertinente ao contraponto de insuficiência de autoria sem corroboração judicial. Os dois de Sandoval foram conferidos na ementa integral pela mesma consulta do MCP original, uma chamada de verificação separada. Identificadores, ordem e recortes conferidos com os respectivos offsets. Ementa 2072037 contém descrição geral das outras provas e distinção entre ausência de repetição e confirmação em juízo; não comprova por si quais provas independentes foram efetivamente produzidas, nem autoriza generalizar validade de ato irregular. 1949286 é anterior ao julgamento do Tema 1258; não é verificação da orientação atual do STJ. Nenhum voto foi necessário para o objetivo de validação técnica; eventual aplicação a caso concreto exigiria confronto fático e jurídico. A comparação não é ensaio cego independente de prompts completos.
+
+## Medida do retorno (consulta Sandoval id 44)
+Original: 326844 caracteres do texto retornado pelo fetch_json, 3139 + 1049 = 4188 caracteres de ementas integrais. Experimental: 4185 caracteres do texto JSON interno retornado pelo MCP, incluindo auditoria e metadados; passagens 478 + 623 = 1101 caracteres. Redução aproximada de 98,7% do texto bruto comparado (formatos distintos, original contém campos e marcadores adicionais) e 73,7% do texto de ementas na triagem inicial. Ambas uma consulta upstream e mesmos dois IDs. Não equivale à redução de tokens/créditos da conta, nem ao custo total se for necessário recuperar as ementas completas. 
+
+## Observação da estrutura
+2072037 usa cabeçalhos "III – Razões de decidir" em vez de "III. RAZÕES DE DECIDIR". O marcador sectionHint ficou unknown, embora o trecho certo tenha sido recuperado. 1949286 também unknown por formato não estruturado. Pista estrutural não é análise jurídica; suporte a grafias alternativas pode ser aperfeiçoado sem bloquear a validação do recurso. Não alterar silenciosamente produção.
+
+## Prompt e próximo passo
+Módulo experimental atualizado (6994bb3a7d516c9d38461c9d8b0066d6f514f1f0) para excerptMode focused, verificação integral seletiva e limites, preservação do prompt v3. Próximo: ensaio controlado de ponta a ponta em nova questão com o prompt original e experimental, mesmo escopo e orçamento, contabilizando custo de verificação e resultados completos, e avaliar migração. Sem Firecrawl, sem mudança na versão original do usuário.

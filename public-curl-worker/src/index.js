@@ -6,11 +6,12 @@ import { jsonResponse, preflightResponse, routePath } from "../../shared/http.js
 import { ToolError, argumentsFromQuery, validateArguments } from "../../shared/schema.js";
 import { mediaTypeOf, readBody } from "../../shared/fetch.js";
 import { batchRequest, checkUrl, fetchJson, sendRequest } from "./client.js";
+import { SEARCH_SCHEMA, researchSearch } from "./search-service.js";
 import { formatBatch, formatCheck, formatJson, formatResponse } from "./format.js";
 
 const SERVER_INFO = { name: "public-curl-worker", version: "2.0.0" };
 
-const INSTRUCTIONS = "TJDFT-only MCP. For jurisprudence, use fetch_json with method POST, url https://jurisdf.tjdft.jus.br/api/v1/pesquisa, header Content-Type: application/json, and a JSON-serialized body with query, pagina and tamanho. For FULL VOTES, add retornaInteiroTeor: true to that same POST body (prefer tamanho: 1), then read registros[0].inteiroTeor as actual vote text, or inteiroTeorHtml if HTML is needed; do not mistake ementa for a vote. GET /acordaos/NUMERO/inteiro-teor/UUID is allowed but returns the JurisDF application shell, not the vote. All other sites and routes are blocked. Never use fetch_json for that GET because its response is HTML. Use curl_request for GET, fetch_json for search, batch_request for approved searches or documents, and check_url only for approved document URLs. This server cannot browse arbitrary websites.";
+const INSTRUCTIONS = "TJDFT-only MCP. For bounded candidate research, use pesquisar_jurisprudencia (experimental), with explicit queries and fields. For raw search or exact document verification, use fetch_json with method POST, url https://jurisdf.tjdft.jus.br/api/v1/pesquisa, header Content-Type: application/json, and a JSON-serialized body with query, pagina and tamanho. For FULL VOTES, add retornaInteiroTeor: true to that same POST body (prefer tamanho: 1), then read registros[0].inteiroTeor as actual vote text, or inteiroTeorHtml if HTML is needed; do not mistake ementa for a vote. GET /acordaos/NUMERO/inteiro-teor/UUID is allowed but returns the JurisDF application shell, not the vote. All other sites and routes are blocked. Never use fetch_json for that GET because its response is HTML. Use curl_request for GET, fetch_json for search, batch_request for approved searches or documents, and check_url only for approved document URLs. This server cannot browse arbitrary websites.";
 
 const MAX_API_BODY_BYTES = 2 * 1024 * 1024;
 
@@ -168,7 +169,14 @@ const BATCH_TOOL = {
   handler: async (args) => textResult(formatBatch(await batchRequest(args)))
 };
 
-const TOOLS = [CURL_TOOL, FETCH_JSON_TOOL, CHECK_URL_TOOL, BATCH_TOOL];
+const RESEARCH_TOOL = {
+  name: "pesquisar_jurisprudencia", title: "Pesquisa sistemática TJDFT (experimental)",
+  description: "Pesquisa exclusivamente o índice público do TJDFT. Envie consultas explícitas por ementa ou inteiro teor, filtros e limites. Percorre páginas, reduz tamanho em caso de resposta excessiva, deduplica, expande pares linguísticos configurados conforme variantMode e retorna candidatos com trechos e auditoria. Não baixa votos completos nem certifica ausência de precedentes. Cobertura parcial é possível pelo orçamento.",
+  annotations: {readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true},
+  inputSchema: SEARCH_SCHEMA,
+  handler: async(args)=>textResult(JSON.stringify(await researchSearch(args)))
+};
+const TOOLS = [CURL_TOOL, FETCH_JSON_TOOL, CHECK_URL_TOOL, BATCH_TOOL, RESEARCH_TOOL];
 
 const API_ROUTES = {
   "/api": { tool: CURL_TOOL, run: sendRequest },
@@ -257,3 +265,4 @@ function serviceInfo(origin) {
     }
   };
 }
+
