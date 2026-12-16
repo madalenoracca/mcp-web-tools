@@ -1,0 +1,635 @@
+{
+  "date": "2026-12-15",
+  "scope": "Pilotos limitados com consultas fixadas antes de examinar os retornos. Alvos conhecidos do projeto, não avaliação cega.",
+  "drug": {
+    "calls": 8,
+    "retrieved": 57,
+    "unique": 38,
+    "elapsedMs": 47446,
+    "stopReason": "pilot_budget",
+    "tasks": [
+      {
+        "id": "0",
+        "query": "cocaína \"tráfico privilegiado\" \"fração redutora\"",
+        "field": "ementa",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-12-15"
+        },
+        "page": 0,
+        "total": 6,
+        "status": "complete",
+        "warnings": [],
+        "seenCount": 6
+      },
+      {
+        "id": "1",
+        "query": "cocaína \"tráfico privilegiado\" \"quantidade\"",
+        "field": "ementa",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          },
+          {
+            "campo": "nomeRelator",
+            "valor": "SANDOVAL OLIVEIRA"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-12-15"
+        },
+        "page": 1,
+        "total": 11,
+        "status": "complete",
+        "warnings": [],
+        "seenCount": 11
+      },
+      {
+        "id": "2",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-12-15"
+        },
+        "page": 0,
+        "total": 99,
+        "status": "split",
+        "warnings": [],
+        "seenCount": 8
+      },
+      {
+        "id": "2.0",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-06-24"
+        },
+        "page": 0,
+        "total": 45,
+        "status": "split",
+        "warnings": [],
+        "seenCount": 8
+      },
+      {
+        "id": "2.1",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-06-25",
+          "to": "2026-12-15"
+        },
+        "page": 0,
+        "total": 54,
+        "status": "split",
+        "warnings": [],
+        "seenCount": 8
+      },
+      {
+        "id": "2.0.0",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-03-29"
+        },
+        "page": 1,
+        "total": 19,
+        "status": "pending",
+        "warnings": [],
+        "seenCount": 8
+      },
+      {
+        "id": "2.0.1",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-03-30",
+          "to": "2026-06-24"
+        },
+        "page": 1,
+        "total": 26,
+        "status": "pending",
+        "warnings": [],
+        "seenCount": 8
+      },
+      {
+        "id": "2.1.0",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-06-25",
+          "to": "2026-09-19"
+        },
+        "page": 0,
+        "total": null,
+        "status": "pending",
+        "warnings": [],
+        "seenCount": 0
+      },
+      {
+        "id": "2.1.1",
+        "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+        "field": "inteiroTeor",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-09-20",
+          "to": "2026-12-15"
+        },
+        "page": 0,
+        "total": null,
+        "status": "pending",
+        "warnings": [],
+        "seenCount": 0
+      }
+    ],
+    "audit": [
+      {
+        "taskId": "0",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"fração redutora\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": true,
+          "inteiroTeor": false,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:15:48.981Z",
+        "durationMs": 6987,
+        "status": 200,
+        "error": null,
+        "total": 6,
+        "acordaos": [
+          "2171161",
+          "2169138",
+          "2157509",
+          "2143736",
+          "2130839",
+          "2117709"
+        ]
+      },
+      {
+        "taskId": "1",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"quantidade\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": true,
+          "inteiroTeor": false,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "nomeRelator",
+              "valor": "SANDOVAL OLIVEIRA"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:15:55.350Z",
+        "durationMs": 6368,
+        "status": 200,
+        "error": null,
+        "total": 11,
+        "acordaos": [
+          "2202034",
+          "2201901",
+          "2199457",
+          "2177721",
+          "2177680",
+          "2169138",
+          "2152242",
+          "2117696"
+        ]
+      },
+      {
+        "taskId": "2",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": false,
+          "inteiroTeor": true,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:01.532Z",
+        "durationMs": 6181,
+        "status": 200,
+        "error": null,
+        "total": 99,
+        "acordaos": [
+          "2210018",
+          "2210083",
+          "2207769",
+          "2210248",
+          "2208775",
+          "2207776",
+          "2207633",
+          "2207794"
+        ]
+      },
+      {
+        "taskId": "1",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"quantidade\"",
+          "pagina": 1,
+          "tamanho": 8,
+          "espelho": true,
+          "inteiroTeor": false,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "nomeRelator",
+              "valor": "SANDOVAL OLIVEIRA"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:06.799Z",
+        "durationMs": 5265,
+        "status": 200,
+        "error": null,
+        "total": 11,
+        "acordaos": [
+          "2117709",
+          "2117705",
+          "2115549"
+        ]
+      },
+      {
+        "taskId": "2.0",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": false,
+          "inteiroTeor": true,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-06-24"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:12.909Z",
+        "durationMs": 6108,
+        "status": 200,
+        "error": null,
+        "total": 45,
+        "acordaos": [
+          "2144733",
+          "2143736",
+          "2136302",
+          "2138551",
+          "2138549",
+          "2138657",
+          "2136253",
+          "2136261"
+        ]
+      },
+      {
+        "taskId": "2.1",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": false,
+          "inteiroTeor": true,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-06-25 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:18.159Z",
+        "durationMs": 5249,
+        "status": 200,
+        "error": null,
+        "total": 54,
+        "acordaos": [
+          "2210018",
+          "2210083",
+          "2207769",
+          "2210248",
+          "2208775",
+          "2207776",
+          "2207633",
+          "2207794"
+        ]
+      },
+      {
+        "taskId": "2.0.0",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": false,
+          "inteiroTeor": true,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-03-29"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:23.877Z",
+        "durationMs": 5717,
+        "status": 200,
+        "error": null,
+        "total": 19,
+        "acordaos": [
+          "2105112",
+          "2105563",
+          "2105082",
+          "2105130",
+          "2100639",
+          "2100651",
+          "2100625",
+          "2100596"
+        ]
+      },
+      {
+        "taskId": "2.0.1",
+        "body": {
+          "query": "cocaína \"tráfico privilegiado\" \"modulação\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": false,
+          "inteiroTeor": true,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-03-30 e 2026-06-24"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:29.449Z",
+        "durationMs": 5571,
+        "status": 200,
+        "error": null,
+        "total": 26,
+        "acordaos": [
+          "2144733",
+          "2143736",
+          "2136302",
+          "2138551",
+          "2138549",
+          "2138657",
+          "2136253",
+          "2136261"
+        ]
+      }
+    ]
+  },
+  "resistance": {
+    "calls": 2,
+    "retrieved": 10,
+    "unique": 10,
+    "elapsedMs": 11143,
+    "stopReason": null,
+    "tasks": [
+      {
+        "id": "0",
+        "query": "\"resistência passiva\" \"violência\"",
+        "field": "ementa",
+        "filters": [
+          {
+            "campo": "descricaoOrgaoJulgador",
+            "valor": "3ª TURMA CRIMINAL"
+          }
+        ],
+        "dates": {
+          "from": "2026-01-01",
+          "to": "2026-12-15"
+        },
+        "page": 1,
+        "total": 10,
+        "status": "complete",
+        "warnings": [],
+        "seenCount": 10
+      }
+    ],
+    "audit": [
+      {
+        "taskId": "0",
+        "body": {
+          "query": "\"resistência passiva\" \"violência\"",
+          "pagina": 0,
+          "tamanho": 8,
+          "espelho": true,
+          "inteiroTeor": false,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:16:59.860Z",
+        "durationMs": 5775,
+        "status": 200,
+        "error": null,
+        "total": 10,
+        "acordaos": [
+          "2210119",
+          "2204355",
+          "2202247",
+          "2194035",
+          "2170998",
+          "2151126",
+          "2152507",
+          "2155259"
+        ]
+      },
+      {
+        "taskId": "0",
+        "body": {
+          "query": "\"resistência passiva\" \"violência\"",
+          "pagina": 1,
+          "tamanho": 8,
+          "espelho": true,
+          "inteiroTeor": false,
+          "retornaInteiroTeor": false,
+          "termosAcessorios": [
+            {
+              "campo": "descricaoOrgaoJulgador",
+              "valor": "3ª TURMA CRIMINAL"
+            },
+            {
+              "campo": "dataJulgamento",
+              "valor": "entre 2026-01-01 e 2026-12-15"
+            }
+          ]
+        },
+        "at": "2026-12-16T00:17:05.229Z",
+        "durationMs": 5368,
+        "status": 200,
+        "error": null,
+        "total": 10,
+        "acordaos": [
+          "2138598",
+          "2130937"
+        ]
+      }
+    ]
+  },
+  "fullText": {
+    "acordao": "2144733",
+    "status": 200,
+    "durationMs": 7813,
+    "characters": 61084,
+    "review": "trechos pertinentes, não leitura integral"
+  },
+  "review": [
+    {
+      "acordao": "2130839",
+      "status": "selected",
+      "reason": "58 g cocaína e 0,47 g maconha; modulação do privilégio em 2/3 expressa no item 8."
+    },
+    {
+      "acordao": "2115549",
+      "status": "not_directly_applicable",
+      "reason": "42,21 g cocaína e 2,45 g maconha; art.42 na primeira fase; privilégio afastado por dedicação habitual."
+    },
+    {
+      "acordao": "2100639",
+      "status": "related",
+      "reason": "2/3 por quantidade ínfima de crack; massa exata ausente na ementa."
+    },
+    {
+      "acordao": "2144733",
+      "status": "related",
+      "reason": "2/3; voto esclarece 2,65 g crack e 23,50 g skunk, distinguindo caso de 40 g de cocaína. Sem misturar citações de outros julgados."
+    },
+    {
+      "acordao": "2202034",
+      "status": "contrast",
+      "reason": "Sandoval: 165,39 g cocaína, redutor 1/2; volume substancialmente maior."
+    },
+    {
+      "acordao": "2169138",
+      "status": "pending",
+      "reason": "1/6 por quantidade expressiva e diversidade; massa não informada na ementa. Não usar como contraponto fático exato."
+    },
+    {
+      "acordao": "2204355",
+      "status": "selected",
+      "reason": "Sandoval: absolvição por resistência, ausência de violência/ameaça."
+    },
+    {
+      "acordao": "2210119",
+      "status": "contrast",
+      "reason": "Cruz Macedo: chutes contra policiais para impedir algemas; resistência ativa mantida."
+    }
+  ],
+  "limits": "Outros registros apenas recuperados e examinados por trechos/triagem superficial, sem classificação jurídica conclusiva. Não houve Firecrawl. Sem estimativa de créditos."
+}
